@@ -355,6 +355,14 @@ get_Codebigconfig()
 
 }
 
+validateFirmwareLocation()
+{
+     [ "$(printf '%s\n' "$1" | wc -l)" -eq 1 ] || return 1
+     printf '%s\n' "$1" | \
+         grep -Eq '^https://[A-Za-z0-9._-]+(:[0-9]+)?(/[A-Za-z0-9._/%-]*)?$' &&
+         ! printf '%s\n' "$1" | grep -Eq '(^|/)\.\.(/|$)'
+}
+
 # Get and set the codebig signed info
 do_Codebig_signing()
 {
@@ -1548,6 +1556,11 @@ do
         # Strict validation of firmwareFilename
         if ! echo "$firmwareFilename" | grep -Eq '^[A-Za-z0-9._-]+$' || [ "$firmwareFilename" = "." ] || [ "$firmwareFilename" = ".." ]; then
             echo_t "Invalid firmwareFilename" >> $XCONF_LOG_FILE
+            rm -f /tmp/.downloadingfw
+            exit 1
+        fi
+        if [ -n "$firmwareLocation" ] && ! validateFirmwareLocation "$firmwareLocation"; then
+            echo_t "Invalid firmwareLocation" >> $XCONF_LOG_FILE
             rm -f /tmp/.downloadingfw
             exit 1
         fi
