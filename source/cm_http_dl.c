@@ -562,20 +562,11 @@ INT HTTP_LED_Flash ( int LEDFlashState )
 	return  http_led_flash_stat;       
 }
 
-static int is_safe_url(const char *s)      /* XCONF-026: [A-Za-z0-9._/:%-] */
+static int is_safe_url(const char *s)      /* XCONF-026 characters plus the query characters of a signed URL: the URL always ends up inside single quotes */
 {
     if (!s || !*s) return 0;
     for (; *s; s++)
-        if (!isalnum((unsigned char)*s) && !strchr("._/:%-", *s)) return 0;
-    return 1;
-}
-
-/* is_safe_url plus the query characters of a signed URL. Only valid where the URL ends up inside single quotes. */
-static int is_safe_signed_url(const char *s)
-{
-    if (!s || !*s) return 0;
-    for (; *s; s++)
-        if (!isalnum((unsigned char)*s) && !strchr("._/:%-?=&+", *s)) return 0;
+        if (!isalnum((unsigned char)*s) && !strchr("._/:%-?=&", *s)) return 0;
     return 1;
 }
 
@@ -600,7 +591,7 @@ static const struct { const char *name; const char *out; int has_value; int quot
     { "-4",       "-4",   0, 0, 0 },
     { "-fgL",     "-fgL", 0, 0, 0 },
     { "--header", "-H",   1, 1, 0 },
-    { "--cert",   "",     1, 0, 1 },   /* develop sent: <cert args> <url>, unquoted */
+    { "--cert",   "",     1, 0, 1 },   /* <cert args> then the quoted url */
 };
 
 static int append_str(char *buf, size_t sz, size_t *len, const char *s)
@@ -612,12 +603,12 @@ static int append_str(char *buf, size_t sz, size_t *len, const char *s)
     return 1;
 }
 
-/* Builds "[opt [ 'value']]... 'url'" from separate args, or the bare url when no options are given.
+/* Builds "[opt [ 'value']]... 'url'" from separate args; the url is always single-quoted.
 * Returns 1 on success, 0 on any rejected/oversized input (message already printed). */
 static int build_complete_url(char *out, size_t sz, char **opts, const char *url)
 {
     size_t len = 0, i, k;
-    int any = 0, cert_seen = 0;
+    int cert_seen = 0;
 
     out[0] = '\0';
     for (i = 0; opts[i] != NULL; i++) {
@@ -643,7 +634,6 @@ static int build_complete_url(char *out, size_t sz, char **opts, const char *url
             }
             if (g_opts[k].is_cert) cert_seen = 1;
             if (!append_str(out, sz, &len, " ")) goto too_long;
-            any = 1;
             break;
         }
         if (!found) {
@@ -652,16 +642,9 @@ static int build_complete_url(char *out, size_t sz, char **opts, const char *url
         }
     }
 
-    if (any && !cert_seen) {
-        if (!append_str(out, sz, &len, "'") || !append_str(out, sz, &len, url) ||
-            !append_str(out, sz, &len, "'")) goto too_long;
-    } else if (!is_safe_url(url)) {        /* unquoted: signed-URL characters would be shell-significant */
-        printf("XCONF BIN : URL needs quoting for these characters. Aborting set_http_url.\n");
-        return 0;
-    } else if (!append_str(out, sz, &len, url) ||        /* bare URL, or cert form: URL unquoted like develop */
-               (cert_seen && !append_str(out, sz, &len, " "))) {   /* cert form: trailing space like develop */
-        goto too_long;
-    }
+    if (!append_str(out, sz, &len, "'") || !append_str(out, sz, &len, url) ||
+        !append_str(out, sz, &len, "'") ||
+        (cert_seen && !append_str(out, sz, &len, " "))) goto too_long;   /* cert form: trailing space like develop */
     return 1;
 
 too_long:
@@ -709,7 +692,7 @@ int main(int argc,char *argv[])
 
                   pfilename = argv[3];
 
-                  if (!is_safe_signed_url(argv[2]) || !is_safe_filename(pfilename)) {
+                  if (!is_safe_url(argv[2]) || !is_safe_filename(pfilename)) {
                       printf("XCONF BIN : invalid URL or filename. Aborting set_http_url.\n");
                       return 1;
                   }
