@@ -562,7 +562,7 @@ INT HTTP_LED_Flash ( int LEDFlashState )
 	return  http_led_flash_stat;       
 }
 
-static int is_safe_url(const char *s)      /* XCONF-026 characters plus the query characters of a signed URL: the URL always ends up inside single quotes */
+static int is_safe_url(const char *s)      /* XCONF-026 characters plus the query characters of a signed URL: the HAL puts the URL inside single quotes */
 {
     if (!s || !*s) return 0;
     for (; *s; s++)
@@ -591,7 +591,7 @@ static const struct { const char *name; const char *out; int has_value; int quot
     { "-4",       "-4",   0, 0, 0 },
     { "-fgL",     "-fgL", 0, 0, 0 },
     { "--header", "-H",   1, 1, 0 },
-    { "--cert",   "",     1, 0, 1 },   /* <cert args> then the quoted url */
+    { "--cert",   "",     1, 0, 1 },   /* <cert args> then the url */
 };
 
 static int append_str(char *buf, size_t sz, size_t *len, const char *s)
@@ -603,7 +603,7 @@ static int append_str(char *buf, size_t sz, size_t *len, const char *s)
     return 1;
 }
 
-/* Builds "[opt [ 'value']]... 'url'" from separate args; the url is always single-quoted.
+/* Builds "[opt [ 'value']]... 'url'" from separate args. The url is single-quoted, except in the cert form.
 * Returns 1 on success, 0 on any rejected/oversized input (message already printed). */
 static int build_complete_url(char *out, size_t sz, char **opts, const char *url)
 {
@@ -642,9 +642,14 @@ static int build_complete_url(char *out, size_t sz, char **opts, const char *url
         }
     }
 
+    if (cert_seen) {
+        /* cert form: the HAL adds its own quotes around the url, so none here */
+        if (!append_str(out, sz, &len, url) || !append_str(out, sz, &len, " ")) goto too_long;
+        return 1;
+    }
+
     if (!append_str(out, sz, &len, "'") || !append_str(out, sz, &len, url) ||
-        !append_str(out, sz, &len, "'") ||
-        (cert_seen && !append_str(out, sz, &len, " "))) goto too_long;   /* cert form: trailing space like develop */
+        !append_str(out, sz, &len, "'")) goto too_long;
     return 1;
 
 too_long:
