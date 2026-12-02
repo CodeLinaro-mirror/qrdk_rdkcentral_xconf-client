@@ -1491,7 +1491,7 @@ do
         fi
         # Validate firmware location.
         if ! printf '%s\n' "$firmwareLocation" |
-            grep -Eq '^https://[A-Za-z0-9./_-]+(\?[A-Za-z0-9._%=&+-]*)?$'; then
+            grep -Eq '^https://[A-Za-z0-9./_-]+(\?[A-Za-z0-9._/%=&+-]*)?$'; then
             echo_t "Invalid firmwareLocation" >> $XCONF_LOG_FILE
             rm -f /tmp/.downloadingfw
             exit 1
