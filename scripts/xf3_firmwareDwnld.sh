@@ -337,7 +337,7 @@ do_Codebig_signing()
             serverUrl=`echo $cbSignedimageHTTPURL | sed -e "s|[?&]oauth_consumer_key.*||g"`
             # Validate the final URL before passing it to curl.
             if ! printf '%s\n' "$serverUrl" |
-                grep -Eq '^https://[A-Za-z0-9:/._-]+(\?[A-Za-z0-9._%=&+-]*)?$'; then
+                grep -Eq '^https://[A-Za-z0-9:/._-]+(\?[A-Za-z0-9._/%=&+-]*)?$'; then
                 echo_t "Invalid server URL" >> "$XCONF_LOG_FILE"
                 return 1
             fi

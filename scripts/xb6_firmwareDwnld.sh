@@ -409,7 +409,7 @@ do_Codebig_signing()
 #            echo $cbSignedimageHTTPURL >>$XCONF_LOG_FILE
             cbSignedimageHTTPURL=`echo $cbSignedimageHTTPURL | sed 's|stb_cdl%2F|stb_cdl/|g'`
             serverUrl=`echo $cbSignedimageHTTPURL | sed -e "s|[?&]oauth_consumer_key.*||g"`
-	    if ! echo "$serverUrl" | grep -Eq '^https://[A-Za-z0-9:/._-]+(\?[A-Za-z0-9._%=&+-]*)?$'; then
+	    if ! echo "$serverUrl" | grep -Eq '^https://[A-Za-z0-9:/._-]+(\?[A-Za-z0-9._/%=&+-]*)?$'; then
                 echo "Invalid serverUrl: $serverUrl" >> $XCONF_LOG_FILE
                 rm -f /tmp/.downloadingfw
 		exit 1
