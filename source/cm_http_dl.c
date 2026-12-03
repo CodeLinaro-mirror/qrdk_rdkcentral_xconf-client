@@ -562,11 +562,11 @@ INT HTTP_LED_Flash ( int LEDFlashState )
 	return  http_led_flash_stat;       
 }
 
-static int is_safe_url(const char *s)      /* XCONF-026 characters plus the query characters of a signed URL: the HAL puts the URL inside single quotes */
+static int is_safe_url(const char *s)      /* XCONF-026 characters plus the query characters of a signed URL (? = & ~ *): the HAL puts the URL inside single quotes */
 {
     if (!s || !*s) return 0;
     for (; *s; s++)
-        if (!isalnum((unsigned char)*s) && !strchr("._/:%-?=&", *s)) return 0;
+        if (!isalnum((unsigned char)*s) && !strchr("._/:%-?=&~*", *s)) return 0;
     return 1;
 }
 
